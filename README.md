@@ -8,6 +8,11 @@ and decides the treatment, instead of stamping a blind preset on everything.
 It is built for **photographic, wedding-grade quality** and is **non-destructive**:
 your originals are never touched — results are written to a separate folder.
 
+> 🖥️ **Prefer clicking to typing?** There's also a **[desktop GUI](#desktop-gui)** —
+> a small cross-platform app (macOS / Windows) that drives this same engine with a
+> live preview. Grab a ready-to-run build from the
+> [Releases page](https://github.com/asterd/autotone/releases). See [Desktop GUI](#desktop-gui).
+
 ## TL;DR — just run it
 
 ```bash
@@ -48,6 +53,7 @@ Everything below is for when you want to take the wheel.
 
 ## Table of contents
 
+- [Desktop GUI](#desktop-gui)
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Quick start](#quick-start)
@@ -63,6 +69,43 @@ Everything below is for when you want to take the wheel.
 - [Testing](#testing)
 - [Troubleshooting](#troubleshooting)
 - [Future idea: LLM-assisted retouching](#future-idea-llm-assisted-retouching)
+
+---
+
+## Desktop GUI
+
+Don't want to live in the terminal? `autotone` ships with a **lightweight
+cross-platform desktop app** that drives the *exact same* engine — it shells out
+to `autotone.sh` for the real render, so output is byte-identical to the CLI.
+
+- 🖱️ **Point-and-click** — drag in a folder, browse the strip, click look chips.
+- 👁️ **Live preview** — a fast, representative preview of each look on a proxy of
+  your photo (the full adaptive pipeline still runs at export).
+- ✂️ **Interactive crop** — draw a pixel crop on the active image, or pick a ratio
+  (4:5, 1:1, 16:9, auto) that applies to the whole batch.
+- 🪶 **Tiny** — built with **Tauri v2** (system webview + a small Rust core), so the
+  bundle is a few MB, not a bundled browser.
+- 🔒 **No duplicated colour science** — the GUI never reimplements the pipeline and
+  never modifies the script. See the [isolation contract](gui/README.md#isolation-contract).
+
+### Get it
+
+**Download a build** for macOS or Windows from the
+[**Releases page**](https://github.com/asterd/autotone/releases) — no toolchain
+needed. ImageMagick still has to be on your `PATH` (the same dependency as the CLI;
+the app detects it and tells you if it's missing).
+
+**Or build it yourself:**
+
+```bash
+cd gui
+npm install
+npm run tauri dev      # hot-reload dev app
+npm run tauri build    # native bundle in src-tauri/target/release/bundle
+```
+
+Full details — layout, IPC bridge commands, and known v1 limits — live in
+[`gui/README.md`](gui/README.md).
 
 ---
 
@@ -613,10 +656,4 @@ real-world recipes (social post, web gallery, archival master).
   A `Q16-HDRI` build is ideal.
 - **Parallel logs interleave** — expected with `-j > 1`; use `-j 1` for tidy logs.
 
----
 
-## Future idea: LLM-assisted retouching
-
-Adding an LLM-driven retouch step has been considered and **deliberately left out**:
-the current pipeline is fully deterministic and reproducible, which a generative step
-would break. (Not implemented — by design.)

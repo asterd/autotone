@@ -1,0 +1,69 @@
+name: Release GUI
+
+# Builds the Tauri desktop app for macOS and Windows and attaches the
+# downloadable installers to a GitHub Release.
+#
+# Trigger: push a tag like `v0.1.0`, or run manually from the Actions tab.
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write # needed to create the Release and upload assets
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Apple Silicon + Intel universal macOS binary
+          - platform: macos-latest
+            args: "--target universal-apple-darwin"
+          # Windows x64
+          - platform: windows-latest
+            args: ""
+
+    runs-on: ${{ matrix.platform }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: gui/src-tauri -> target
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: gui/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: gui
+        run: npm ci
+
+      - name: Build app and publish to release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: gui
+          # Reuse the tag that triggered the run; on manual runs Tauri picks the version.
+          tagName: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', github.run_number) }}
+          releaseName: "autotone ${{ github.ref_type == 'tag' && github.ref_name || github.run_number }}"
+          releaseBody: "Desktop builds of the autotone GUI. See the assets below."
+          releaseDraft: true
+          prerelease: false
+          args: ${{ matrix.args }}
